@@ -1,0 +1,59 @@
+ЛАБОРАТОРНА РОБОТА №3 — команди для терміналу
+(виконуються в командному рядку, а не в SQL-редакторі)
+
+На Windows спочатку перейдіть до папки з утилітами MySQL, наприклад:
+    cd "C:\Program Files\MySQL\MySQL Server 8.0\bin"
+
+
+1. РЕЗЕРВНА КОПІЯ ВСІЄЇ БАЗИ ДАНИХ
+   (разом із процедурами та тригерами)
+
+    mysqldump -u root -p --routines --triggers --databases restaurant_variant11 > restaurant_variant11_full.sql
+
+   Відновлення:
+
+    mysql -u root -p < restaurant_variant11_full.sql
+
+
+2. РЕЗЕРВНА КОПІЯ ОКРЕМОЇ ТАБЛИЦІ (dish)
+
+    mysqldump -u root -p restaurant_variant11 dish > dish_table.sql
+
+   Відновлення:
+
+    mysql -u root -p restaurant_variant11 < dish_table.sql
+
+   Готові файли-приклади лежать у папці backup/.
+
+
+3. ДЕМОНСТРАЦІЯ КОРИСТУВАЧІВ З РІЗНИМИ ПРАВАМИ
+   (спочатку виконайте lab3.sql — він створює обох користувачів)
+
+3.1 Офіціант (пароль Waiter#2026)
+
+    mysql -u waiter_user -p restaurant_variant11
+
+    -- дозволено:
+    SELECT name, price FROM dish;
+    CALL sp_open_order(2, 'Ювілей', '2026-12-01', @id);
+    INSERT INTO order_item (order_id, dish_id, quantity, price) VALUES (@id, 13, 1, 0);
+
+    -- заборонено (очікувані помилки):
+    UPDATE dish SET price = 1 WHERE dish_id = 1;
+        ERROR 1142: UPDATE command denied to user 'waiter_user'@'localhost' for table 'dish'
+    DELETE FROM customer_order WHERE order_id = 1;
+        ERROR 1142: DELETE command denied ...
+    SELECT * FROM receipt;
+        ERROR 1142: SELECT command denied ...
+
+3.2 Керівник (пароль Manager#2026)
+
+    mysql -u manager_user -p restaurant_variant11
+
+    -- дозволено все в межах БД restaurant_variant11:
+    UPDATE dish SET price = price + 5 WHERE name = 'Компот';
+    SELECT COUNT(*) FROM receipt;
+
+    -- але створювати інших користувачів не може (немає глобальних прав):
+    CREATE USER 'x'@'localhost';
+        ERROR 1227: Access denied; you need (at least one of) the CREATE USER privilege(s)
